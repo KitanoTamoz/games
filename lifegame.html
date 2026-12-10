@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Life Game</title>
+<style>
+  :root { --bg:#0f1220; --panel:#1a1e33; --line:#2a3058; --text:#e8ebff; --muted:#8a90b8;
+          --accent:#6c8cff; --cell:#7ee0a1; --ghost:rgba(108,140,255,.55); --sel:rgba(255,200,90,.35); }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--text);
+         font-family:system-ui, -apple-system, "Hiragino Sans", sans-serif; }
+  .wrap { display:flex; flex-wrap:wrap; gap:16px; padding:16px; justify-content:center; align-items:flex-start; }
+  .side { display:flex; flex-direction:column; gap:12px; width:260px; max-width:100%; }
+  .box { background:var(--panel); border-radius:8px; padding:10px 12px; }
+  .box h3 { margin:0 0 8px; font-size:12px; color:var(--muted); letter-spacing:.1em; font-weight:600; }
+  .stats { display:flex; gap:16px; }
+  .stat { font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .stat small { display:block; font-size:11px; color:var(--muted); font-weight:400; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  button, select { background:#262b4a; color:var(--text); border:1px solid var(--line); border-radius:6px;
+                   padding:7px 10px; font-size:14px; cursor:pointer; font-family:inherit; }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; min-width:92px; }
+  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.danger:hover { border-color:#ff6b7a; color:#ff9aa5; }
+  select { width:100%; }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  label { font-size:13px; color:var(--muted); }
+  .board-wrap { max-width:100%; }
+  canvas { display:block; max-width:100%; height:auto; border:2px solid var(--line); border-radius:6px;
+           background:#05070f; touch-action:none; cursor:crosshair; }
+  .hint { font-size:12px; color:var(--muted); line-height:1.6; margin:6px 0 0; }
+  kbd { background:#262b4a; border:1px solid var(--line); border-radius:4px; padding:0 5px; font-size:11px; }
+  .preview { display:block; margin:8px auto 0; background:#05070f; border:1px solid var(--line); border-radius:4px; }
+  ul.plist { list-style:none; margin:8px 0 0; padding:0; max-height:220px; overflow:auto; }
+  ul.plist li { display:flex; justify-content:space-between; align-items:center; gap:6px; padding:4px 6px;
+                border-radius:4px; font-size:13px; cursor:pointer; }
+  ul.plist li:hover { background:#232848; }
+  ul.plist li.cur { background:#2b3363; }
+  ul.plist li button { padding:2px 7px; font-size:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="board-wrap"><canvas id="board"></canvas></div>
+
+  <div class="side">
+    <div class="box">
+      <div class="stats">
+        <div class="stat"><small>世代</small><span id="gen">0</span></div>
+        <div class="stat"><small>生存セル</small><span id="pop">0</span></div>
+      </div>
+    </div>
+
+    <div class="box">
+      <h3>再生</h3>
+      <div class="row">
+        <button id="play" class="primary">▶ 再生</button>
+        <button id="step">1世代</button>
+        <button id="random">ランダム</button>
+        <button id="clear" class="danger">全消去</button>
+      </div>
+      <p class="hint" style="margin-top:10px">速さ <span id="speedLabel"></span></p>
+      <input id="speed" type="range" min="1" max="60" value="15">
+      <p class="hint">盤面サイズ</p>
+      <select id="size">
+        <option value="30">30 × 30</option>
+        <option value="50" selected>50 × 50</option>
+        <option value="80">80 × 80</option>
+        <option value="120">120 × 120</option>
+      </select>
+      <p class="hint">上下・左右の端はつながっています（ループ）。</p>
+    </div>
+
+    <div class="box">
+      <h3>入力</h3>
+      <div class="row">
+        <button data-mode="pen" class="on">ペン</button>
+        <button data-mode="stamp">パターン</button>
+        <button data-mode="select">範囲登録</button>
+      </div>
+      <p class="hint" id="modeHint"></p>
+    </div>
+
+    <div class="box">
+      <h3>パターン</h3>
+      <div class="row">
+        <button id="rotate">↻ 回転 <kbd>R</kbd></button>
+        <button id="resetPatterns" class="danger">初期状態に戻す</button>
+      </div>
+      <canvas id="preview" class="preview" width="120" height="80"></canvas>
+      <ul class="plist" id="plist"></ul>
+    </div>
+
+    <div class="box">
+      <p class="hint" style="margin:0">
+        <kbd>Space</kbd> 再生/停止　<kbd>N</kbd> 1世代<br>
+        <kbd>R</kbd> 回転　<kbd>P</kbd> ペン　<kbd>C</kbd> 全消去
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  /* ---------- パターン ---------- */
+  const DEFAULT_PATTERNS = [
+    ['グライダー', '.O./..O/OOO'],
+    ['軽量級宇宙船', '.O..O/O..../O...O/OOOO.'],
+    ['ブリンカー', 'OOO'],
+    ['ヒキガエル', '.OOO/OOO.'],
+    ['ビーコン', 'OO../OO../..OO/..OO'],
+    ['パルサー', '..OOO...OOO../............./O....O.O....O/O....O.O....O/O....O.O....O/..OOO...OOO../............./..OOO...OOO../O....O.O....O/O....O.O....O/O....O.O....O/............./..OOO...OOO..'],
+    ['ペンタデカスロン', '..O....O../OO.OOOO.OO/..O....O..'],
+    ['ブロック', 'OO/OO'],
+    ['R-ペントミノ', '.OO/OO./.O.'],
+    ['ドングリ', '.O...../...O.../OO..OOO'],
+    ['ダイハード', '......O./OO....../.O...OOO'],
+    ['グライダー銃', '........................O.........../......................O.O.........../............OO......OO............OO/...........O...O....OO............OO/OO........O.....O...OO............../OO........O...O.OO....O.O.........../..........O.....O.......O.........../...........O...O................../............OO....................'],
+  ];
+  const STORE_KEY = 'lifegame.patterns.v1';
+
+  const parse = (text) => {
+    const lines = text.split('/');
+    const w = Math.max(...lines.map(s => s.length));
+    return lines.map(s => Array.from({ length: w }, (_, j) => (s[j] === 'O' ? 1 : 0)));
+  };
+  const encode = (shape) => shape.map(r => r.map(v => (v ? 'O' : '.')).join('')).join('/');
+  const rotate = (s) => s[0].map((_, j) => s.map((_, i) => s[s.length - 1 - i][j]));
+
+  function loadPatterns() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (Array.isArray(saved)) return saved;
+    } catch (e) { /* 保存領域が使えない場合は既定値 */ }
+    return DEFAULT_PATTERNS.map(p => p.slice());
+  }
+  function savePatterns() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(patterns)); } catch (e) { /* 無視 */ }
+  }
+
+  let patterns = loadPatterns();
+  let curPattern = 0;
+  let turns = 0;
+
+  /* ---------- 盤面 ---------- */
+  const cv = document.getElementById('board');
+  const ctx = cv.getContext('2d');
+  let N = 50, cell = 12, grid, gen = 0;
+
+  function resize(n) {
+    const old = grid, oldN = N;
+    N = n;
+    grid = new Uint8Array(N * N);
+    if (old) {  // 既存の絵は中央に寄せて引き継ぐ
+      const off = Math.floor((N - oldN) / 2);
+      for (let i = 0; i < oldN; i++) for (let j = 0; j < oldN; j++) {
+        const y = i + off, x = j + off;
+        if (old[i * oldN + j] && y >= 0 && y < N && x >= 0 && x < N) grid[y * N + x] = 1;
+      }
+    }
+    const avail = Math.min(window.innerWidth - 40, window.innerHeight - 40, 720);
+    cell = Math.max(4, Math.floor(Math.max(avail, 300) / N));
+    cv.width = cv.height = N * cell;
+    draw();
+  }
+
+  function step() {
+    const next = new Uint8Array(N * N);
+    let changed = false;
+    for (let i = 0; i < N; i++) {
+      const up = ((i + N - 1) % N) * N, mid = i * N, dn = ((i + 1) % N) * N;
+      for (let j = 0; j < N; j++) {
+        const l = (j + N - 1) % N, r = (j + 1) % N;
+        const n = grid[up + l] + grid[up + j] + grid[up + r] + grid[mid + l] + grid[mid + r]
+                + grid[dn + l] + grid[dn + j] + grid[dn + r];
+        const me = grid[mid + j];
+        const v = (n === 3 || (me && n === 2)) ? 1 : 0;
+        next[mid + j] = v;
+        if (v !== me) changed = true;
+      }
+    }
+    grid = next;
+    gen++;
+    return changed;
+  }
+
+  /* ---------- 描画 ---------- */
+  let hover = null;          // {x,y} 盤面上のマウス位置
+  let selStart = null, selEnd = null;
+
+  function currentShape() {
+    let s = parse(patterns[curPattern][1]);
+    for (let t = 0; t < turns; t++) s = rotate(s);
+    return s;
+  }
+
+  function draw() {
+    const W = N * cell;
+    ctx.fillStyle = '#05070f';
+    ctx.fillRect(0, 0, W, W);
+    if (cell >= 6) {
+      ctx.strokeStyle = '#141933';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let k = 1; k < N; k++) {
+        ctx.moveTo(k * cell + .5, 0); ctx.lineTo(k * cell + .5, W);
+        ctx.moveTo(0, k * cell + .5); ctx.lineTo(W, k * cell + .5);
+      }
+      ctx.stroke();
+    }
+    const pad = cell >= 6 ? 1 : 0;
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--cell');
+    let pop = 0;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      if (grid[i * N + j]) { pop++; ctx.fillRect(j * cell + pad, i * cell + pad, cell - pad, cell - pad); }
+    }
+    // パターンの配置プレビュー（端は回り込む）
+    if (mode === 'stamp' && hover) {
+      const s = currentShape();
+      ctx.fillStyle = 'rgba(108,140,255,.55)';
+      s.forEach((row, i) => row.forEach((v, j) => {
+        if (!v) return;
+        const y = (hover.y + i) % N, x = (hover.x + j) % N;
+        ctx.fillRect(x * cell, y * cell, cell, cell);
+      }));
+    }
+    // 範囲選択
+    if (mode === 'select' && selStart && selEnd) {
+      const r = selRect();
+      ctx.fillStyle = 'rgba(255,200,90,.25)';
+      ctx.fillRect(r.x0 * cell, r.y0 * cell, (r.x1 - r.x0 + 1) * cell, (r.y1 - r.y0 + 1) * cell);
+      ctx.strokeStyle = '#ffc85a';
+      ctx.strokeRect(r.x0 * cell + .5, r.y0 * cell + .5, (r.x1 - r.x0 + 1) * cell - 1, (r.y1 - r.y0 + 1) * cell - 1);
+    }
+    document.getElementById('gen').textContent = gen;
+    document.getElementById('pop').textContent = pop;
+  }
+
+  /* ---------- 再生 ---------- */
+  const playBtn = document.getElementById('play');
+  const speed = document.getElementById('speed');
+  let playing = false, last = 0;
+
+  function setPlaying(on) {
+    playing = on;
+    playBtn.textContent = on ? '■ 停止' : '▶ 再生';
+    if (on) { last = 0; requestAnimationFrame(loop); }
+  }
+  function loop(t) {
+    if (!playing) return;
+    const interval = 1000 / Number(speed.value);
+    if (t - last >= interval) {
+      last = t;
+      if (!step()) setPlaying(false);  // 変化がなければ停止
+      draw();
+    }
+    requestAnimationFrame(loop);
+  }
+  const updateSpeedLabel = () => { document.getElementById('speedLabel').textContent = speed.value + ' 世代/秒'; };
+  speed.addEventListener('input', updateSpeedLabel);
+
+  playBtn.onclick = () => setPlaying(!playing);
+  document.getElementById('step').onclick = () => { setPlaying(false); step(); draw(); };
+  document.getElementById('random').onclick = () => {
+    for (let k = 0; k < grid.length; k++) grid[k] = Math.random() < 0.25 ? 1 : 0;
+    gen = 0; draw();
+  };
+  function clearAll() { setPlaying(false); grid.fill(0); gen = 0; draw(); }
+  document.getElementById('clear').onclick = clearAll;
+  document.getElementById('size').onchange = (e) => resize(Number(e.target.value));
+
+  /* ---------- 入力モード ---------- */
+  let mode = 'pen';
+  const hints = {
+    pen: 'クリックで点を置く／消す。ドラッグで連続して描けます。',
+    stamp: 'クリックした位置（左上）に選んだパターンを置きます。はみ出した分は反対側へ回り込みます。',
+    select: 'ドラッグで範囲を選ぶと、その中の形をパターンとして登録します。',
+  };
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+    document.getElementById('modeHint').textContent = hints[m];
+    selStart = selEnd = null;
+    draw();
+  }
+  document.querySelectorAll('[data-mode]').forEach(b => { b.onclick = () => setMode(b.dataset.mode); });
+
+  function cellAt(e) {
+    const rect = cv.getBoundingClientRect();
+    const x = Math.floor((e.clientX - rect.left) / rect.width * N);
+    const y = Math.floor((e.clientY - rect.top) / rect.height * N);
+    return (x >= 0 && x < N && y >= 0 && y < N) ? { x, y } : null;
+  }
+  function selRect() {
+    return { x0: Math.min(selStart.x, selEnd.x), x1: Math.max(selStart.x, selEnd.x),
+             y0: Math.min(selStart.y, selEnd.y), y1: Math.max(selStart.y, selEnd.y) };
+  }
+
+  let drawing = false, penValue = 1;
+  cv.addEventListener('pointerdown', (e) => {
+    const p = cellAt(e);
+    if (!p) return;
+    cv.setPointerCapture(e.pointerId);
+    if (mode === 'pen') {
+      drawing = true;
+      penValue = grid[p.y * N + p.x] ? 0 : 1;   // 最初のセルの反対で塗り続ける
+      grid[p.y * N + p.x] = penValue;
+    } else if (mode === 'stamp') {
+      currentShape().forEach((row, i) => row.forEach((v, j) => {
+        grid[((p.y + i) % N) * N + (p.x + j) % N] = v;
+      }));
+    } else if (mode === 'select') {
+      selStart = selEnd = p;
+    }
+    draw();
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const p = cellAt(e);
+    hover = p;
+    if (p && drawing && mode === 'pen') grid[p.y * N + p.x] = penValue;
+    if (p && mode === 'select' && selStart && e.buttons) selEnd = p;
+    draw();
+  });
+  cv.addEventListener('pointerleave', () => { hover = null; draw(); });
+  cv.addEventListener('pointerup', () => {
+    drawing = false;
+    if (mode === 'select' && selStart) registerSelection();
+  });
+
+  function registerSelection() {
+    const r = selRect();
+    let shape = [];
+    for (let y = r.y0; y <= r.y1; y++) {
+      const row = [];
+      for (let x = r.x0; x <= r.x1; x++) row.push(grid[y * N + x]);
+      shape.push(row);
+    }
+    // 余白を除く
+    const rows = shape.map((row, i) => (row.some(v => v) ? i : -1)).filter(i => i >= 0);
+    const cols = shape[0].map((_, j) => (shape.some(row => row[j]) ? j : -1)).filter(j => j >= 0);
+    selStart = selEnd = null;
+    if (!rows.length) { draw(); alert('選択範囲に点がありません。'); return; }
+    shape = shape.slice(rows[0], rows[rows.length - 1] + 1)
+                 .map(row => row.slice(cols[0], cols[cols.length - 1] + 1));
+    draw();
+    const name = (prompt('パターンの名前（' + shape[0].length + '×' + shape.length + '）') || '').trim();
+    if (!name) return;
+    patterns.push([name, encode(shape)]);
+    savePatterns();
+    curPattern = patterns.length - 1;
+    turns = 0;
+    renderList();
+    setMode('stamp');
+  }
+
+  /* ---------- パターン一覧 ---------- */
+  const plist = document.getElementById('plist');
+  const pv = document.getElementById('preview');
+  const pctx = pv.getContext('2d');
+
+  function renderPreview() {
+    pctx.fillStyle = '#05070f';
+    pctx.fillRect(0, 0, pv.width, pv.height);
+    if (!patterns[curPattern]) return;
+    const s = currentShape();
+    const c = Math.max(1, Math.floor(Math.min((pv.width - 8) / s[0].length, (pv.height - 8) / s.length, 12)));
+    const ox = Math.floor((pv.width - c * s[0].length) / 2), oy = Math.floor((pv.height - c * s.length) / 2);
+    pctx.fillStyle = '#7ee0a1';
+    s.forEach((row, i) => row.forEach((v, j) => { if (v) pctx.fillRect(ox + j * c, oy + i * c, Math.max(1, c - 1), Math.max(1, c - 1)); }));
+  }
+
+  function renderList() {
+    plist.innerHTML = '';
+    if (curPattern >= patterns.length) curPattern = Math.max(0, patterns.length - 1);
+    patterns.forEach(([name, text], k) => {
+      const s = parse(text);
+      const li = document.createElement('li');
+      li.className = k === curPattern ? 'cur' : '';
+      const label = document.createElement('span');
+      label.textContent = name + '（' + s[0].length + '×' + s.length + '）';
+      const del = document.createElement('button');
+      del.textContent = '削除';
+      del.className = 'danger';
+      del.onclick = (e) => {
+        e.stopPropagation();
+        if (!confirm('「' + name + '」を削除しますか？')) return;
+        patterns.splice(k, 1);
+        if (curPattern > k) curPattern--;
+        savePatterns();
+        renderList();
+      };
+      li.append(label, del);
+      li.onclick = () => { curPattern = k; turns = 0; renderList(); setMode('stamp'); };
+      plist.append(li);
+    });
+    renderPreview();
+  }
+
+  document.getElementById('rotate').onclick = () => { turns = (turns + 1) % 4; renderPreview(); draw(); };
+  document.getElementById('resetPatterns').onclick = () => {
+    if (!confirm('パターン一覧を初期状態に戻しますか？（追加したパターンは消えます）')) return;
+    patterns = DEFAULT_PATTERNS.map(p => p.slice());
+    curPattern = 0; turns = 0;
+    savePatterns();
+    renderList();
+  };
+
+  /* ---------- キー操作 ---------- */
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    const k = e.key.toLowerCase();
+    if (k === ' ') { e.preventDefault(); setPlaying(!playing); }
+    else if (k === 'n') { setPlaying(false); step(); draw(); }
+    else if (k === 'r') { turns = (turns + 1) % 4; renderPreview(); draw(); }
+    else if (k === 'p') setMode('pen');
+    else if (k === 'c') clearAll();
+  });
+
+  /* ---------- 初期化 ---------- */
+  resize(50);
+  updateSpeedLabel();
+  renderList();
+  setMode('pen');
+  // 最初にグライダーを1つ置いておく
+  parse(DEFAULT_PATTERNS[0][1]).forEach((row, i) => row.forEach((v, j) => { grid[(2 + i) * N + 2 + j] = v; }));
+  draw();
+})();
+</script>
+</body>
+</html>
