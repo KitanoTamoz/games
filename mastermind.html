@@ -1,0 +1,891 @@
+<!doctype html><html lang="ja"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><title>マスターマインド</title><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}</style></head><body>
+<style>
+  :root {
+    --bg: #ece4d3;
+    --bg-panel: #f7f2e7;
+    --bg-panel-2: #efe6d2;
+    --ink: #241f18;
+    --ink-dim: #6b5f4c;
+    --accent: #a8641f;
+    --accent-ink: #fffaf0;
+    --line: #d8cbae;
+    --hole: #d3c6a8;
+    --hole-inset: #bfb193;
+    --shadow: 0 1px 0 rgba(255,255,255,0.5) inset, 0 10px 24px rgba(60,45,20,0.10);
+    --peg-0: #c73a2c;
+    --peg-1: #d9a927;
+    --peg-2: #3f8b52;
+    --peg-3: #3068ab;
+    --peg-4: #c9782e;
+    --peg-5: #8a4fb0;
+    --fb-black: #241f18;
+    --fb-white: #fbf6ea;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16120d;
+      --bg-panel: #211a13;
+      --bg-panel-2: #1b1610;
+      --ink: #f3ead9;
+      --ink-dim: #b3a488;
+      --accent: #e0a84a;
+      --accent-ink: #1b1712;
+      --line: #3a2e20;
+      --hole: #2b2317;
+      --hole-inset: #16110b;
+      --shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 10px 28px rgba(0,0,0,0.45);
+      --peg-0: #e05b46;
+      --peg-1: #ecc24a;
+      --peg-2: #52ab68;
+      --peg-3: #4a86cf;
+      --peg-4: #e4923f;
+      --peg-5: #a874cf;
+      --fb-black: #0c0a07;
+      --fb-white: #f4eddd;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16120d;
+    --bg-panel: #211a13;
+    --bg-panel-2: #1b1610;
+    --ink: #f3ead9;
+    --ink-dim: #b3a488;
+    --accent: #e0a84a;
+    --accent-ink: #1b1712;
+    --line: #3a2e20;
+    --hole: #2b2317;
+    --hole-inset: #16110b;
+    --shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 10px 28px rgba(0,0,0,0.45);
+    --peg-0: #e05b46;
+    --peg-1: #ecc24a;
+    --peg-2: #52ab68;
+    --peg-3: #4a86cf;
+    --peg-4: #e4923f;
+    --peg-5: #a874cf;
+    --fb-black: #0c0a07;
+    --fb-white: #f4eddd;
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --bg: #ece4d3;
+    --bg-panel: #f7f2e7;
+    --bg-panel-2: #efe6d2;
+    --ink: #241f18;
+    --ink-dim: #6b5f4c;
+    --accent: #a8641f;
+    --accent-ink: #fffaf0;
+    --line: #d8cbae;
+    --hole: #d3c6a8;
+    --hole-inset: #bfb193;
+    --shadow: 0 1px 0 rgba(255,255,255,0.5) inset, 0 10px 24px rgba(60,45,20,0.10);
+    --fb-black: #241f18;
+    --fb-white: #fbf6ea;
+    color-scheme: light;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: radial-gradient(1200px 600px at 50% -10%, color-mix(in srgb, var(--accent) 10%, var(--bg)), var(--bg));
+    color: var(--ink);
+    font-family: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+    min-height: 100vh;
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    padding: 20px 14px 32px;
+  }
+
+  .game {
+    width: 100%;
+    max-width: 760px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* ---------- Header ---------- */
+  .masthead {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand-mark {
+    width: 42px; height: 42px; border-radius: 10px;
+    background: conic-gradient(from 210deg, var(--peg-0), var(--peg-4), var(--peg-1), var(--peg-2), var(--peg-3), var(--peg-5), var(--peg-0));
+    flex: none;
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 15%, transparent);
+  }
+  .brand-text h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1.1;
+  }
+  .brand-text .tagline {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--ink-dim);
+    letter-spacing: 0.02em;
+  }
+  .status-panel {
+    text-align: center;
+    min-width: 0;
+  }
+  .status-row {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--ink-dim);
+  }
+  .status-row b { color: var(--accent); }
+  .status-msg {
+    margin-top: 2px;
+    font-size: 13.5px;
+    font-weight: 600;
+    min-height: 18px;
+  }
+  .btn-newgame {
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 9px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: var(--bg-panel-2);
+    color: var(--ink);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-newgame:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ---------- Boards ---------- */
+  .boards {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 10px;
+    align-items: start;
+  }
+  .board {
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 12px;
+    min-width: 0;
+  }
+  .board h2 {
+    margin: 0 0 8px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--ink-dim);
+    text-align: center;
+  }
+  .board.active h2 { color: var(--accent); }
+  .your-code {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 6px 8px;
+    background: var(--bg-panel-2);
+    border: 1px dashed var(--line);
+    border-radius: 9px;
+  }
+  .your-code[hidden] { display: none; }
+  .your-code-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--ink-dim);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .your-code-pegs { display: flex; gap: 5px; }
+  .your-code-pegs .peg { width: 20px; height: 20px; }
+  .vs-divider {
+    align-self: center;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: var(--ink-dim);
+    writing-mode: horizontal-tb;
+    padding-top: 30px;
+  }
+  .rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 336px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .rows:empty::after {
+    content: "まだ推測なし";
+    display: block;
+    text-align: center;
+    font-size: 12px;
+    color: var(--ink-dim);
+    padding: 14px 0;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--bg-panel-2);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 6px 8px;
+    animation: rowIn 0.22s ease-out;
+  }
+  @keyframes rowIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .row .pegs, .slots {
+    display: flex;
+    gap: 5px;
+  }
+  .peg {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--hole);
+    box-shadow: inset 0 2px 3px var(--hole-inset), inset 0 -1px 0 rgba(255,255,255,0.15);
+    flex: none;
+  }
+  .peg.filled {
+    background: var(--peg-color);
+    box-shadow: inset 0 -3px 4px rgba(0,0,0,0.28), inset 0 2px 2px rgba(255,255,255,0.35);
+  }
+  .fb-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 8px);
+    grid-template-rows: repeat(2, 8px);
+    gap: 3px;
+    flex: none;
+  }
+  .fb-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: transparent;
+    border: 1px solid var(--line);
+  }
+  .fb-dot.black { background: var(--fb-black); border-color: var(--fb-black); }
+  .fb-dot.white { background: var(--fb-white); border-color: var(--ink-dim); }
+
+  /* ---------- Input tray ---------- */
+  .input-tray {
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .tray-top {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .slots {
+    background: var(--bg-panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 7px 9px;
+  }
+  .slot {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--hole);
+    box-shadow: inset 0 2px 3px var(--hole-inset);
+    cursor: pointer;
+    flex: none;
+    transition: transform 0.08s ease;
+  }
+  .slot.filled {
+    background: var(--peg-color);
+    box-shadow: inset 0 -3px 4px rgba(0,0,0,0.28), inset 0 2px 2px rgba(255,255,255,0.35);
+  }
+  .slot.filled:hover { transform: scale(0.92); }
+  .palette {
+    display: flex;
+    gap: 8px;
+  }
+  .swatch {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    background: var(--peg-color);
+    cursor: pointer;
+    box-shadow: inset 0 -3px 4px rgba(0,0,0,0.25), inset 0 2px 2px rgba(255,255,255,0.35);
+    position: relative;
+  }
+  .swatch:hover { border-color: var(--ink); }
+  .swatch .k {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 800;
+    color: rgba(0,0,0,0.35);
+    font-family: ui-monospace, monospace;
+  }
+  .tray-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+  }
+  .tray-actions button {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--bg-panel-2);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .tray-actions button.primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+  .tray-actions button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .tray-actions button:not(:disabled):hover { filter: brightness(1.06); }
+  .legend {
+    text-align: center;
+    font-size: 11px;
+    color: var(--ink-dim);
+  }
+  .legend .fb-dot { display: inline-block; vertical-align: -1px; margin: 0 1px; }
+
+  button:focus-visible, .slot:focus-visible, .swatch:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Overlay ---------- */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(10, 8, 5, 0.55);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    z-index: 10;
+    animation: fadeIn 0.18s ease-out;
+  }
+  .overlay[hidden] { display: none; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .overlay-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 28px 26px;
+    text-align: center;
+    max-width: 320px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+  }
+  .overlay-card h2 {
+    margin: 0 0 10px;
+    font-size: 24px;
+    letter-spacing: 0.03em;
+    text-wrap: balance;
+  }
+  .overlay-card .secret-label {
+    font-size: 11px;
+    color: var(--ink-dim);
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+  .overlay-card .secret-pegs {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .overlay-card .secret-pegs .peg { width: 28px; height: 28px; }
+  .overlay-card .tries {
+    font-size: 12.5px;
+    color: var(--ink-dim);
+    margin-bottom: 18px;
+  }
+  .overlay-card button {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 11px 22px;
+    border-radius: 10px;
+    border: none;
+    background: var(--accent);
+    color: var(--accent-ink);
+    cursor: pointer;
+  }
+
+  @media (max-width: 560px) {
+    .boards { grid-template-columns: 1fr; }
+    .vs-divider { padding-top: 0; }
+    .brand-text h1 { font-size: 17px; }
+    .status-panel { display: none; }
+    .masthead { grid-template-columns: auto 1fr; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row, .overlay { animation: none; }
+    .slot, .swatch { transition: none; }
+  }
+</style>
+
+<div class="game">
+  <header class="masthead">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div class="brand-text">
+        <h1>マスターマインド</h1>
+        <p class="tagline">CPUと対戦 — 先に当てた方が勝ち</p>
+      </div>
+    </div>
+    <div class="status-panel">
+      <div class="status-row">ROUND <b id="round">1</b> / <span id="maxRounds">10</span></div>
+      <div class="status-msg" id="statusMsg">あなたの番です</div>
+    </div>
+    <button class="btn-newgame" id="newGameBtn" type="button">NEW GAME</button>
+  </header>
+
+  <main class="boards">
+    <section class="board" id="playerBoard">
+      <h2>YOU</h2>
+      <div class="your-code" id="cpuCodeDisplay" hidden>
+        <span class="your-code-label">CPUの出題</span>
+        <div class="your-code-pegs" id="cpuCodePegs"></div>
+      </div>
+      <div class="rows" id="playerRows"></div>
+    </section>
+    <div class="vs-divider">VS</div>
+    <section class="board" id="cpuBoard">
+      <h2>CPU</h2>
+      <div class="your-code" id="yourCodeDisplay" hidden>
+        <span class="your-code-label">あなたの出題</span>
+        <div class="your-code-pegs" id="yourCodePegs"></div>
+      </div>
+      <div class="rows" id="cpuRows"></div>
+    </section>
+  </main>
+
+  <footer class="input-tray">
+    <div class="tray-top">
+      <div class="slots" id="slots"></div>
+      <div class="palette" id="palette"></div>
+    </div>
+    <div class="tray-actions">
+      <button id="clearBtn" type="button">CLEAR</button>
+      <button id="submitBtn" class="primary" type="button" disabled>SUBMIT</button>
+    </div>
+    <p class="legend" id="legendText"></p>
+  </footer>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="overlay-card">
+    <h2 id="overlayTitle"></h2>
+    <div class="secret-label">正解のコード</div>
+    <div class="secret-pegs" id="secretPegs"></div>
+    <div class="tries" id="triesInfo"></div>
+    <button id="playAgainBtn" type="button">もう一度遊ぶ</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var COLORS = [
+    { name: "レッド" },
+    { name: "イエロー" },
+    { name: "グリーン" },
+    { name: "ブルー" },
+    { name: "オレンジ" },
+    { name: "パープル" }
+  ];
+  var CODE_LEN = 4;
+  var MAX_ROUNDS = 10;
+  var CPU_THINK_MS = 650;
+
+  var state = {};
+
+  var playerRowsEl = document.getElementById("playerRows");
+  var cpuRowsEl = document.getElementById("cpuRows");
+  var slotsEl = document.getElementById("slots");
+  var paletteEl = document.getElementById("palette");
+  var clearBtn = document.getElementById("clearBtn");
+  var submitBtn = document.getElementById("submitBtn");
+  var statusMsgEl = document.getElementById("statusMsg");
+  var roundEl = document.getElementById("round");
+  var newGameBtn = document.getElementById("newGameBtn");
+  var overlayEl = document.getElementById("overlay");
+  var overlayTitleEl = document.getElementById("overlayTitle");
+  var secretPegsEl = document.getElementById("secretPegs");
+  var triesInfoEl = document.getElementById("triesInfo");
+  var playAgainBtn = document.getElementById("playAgainBtn");
+  var playerBoardEl = document.getElementById("playerBoard");
+  var cpuBoardEl = document.getElementById("cpuBoard");
+  var yourCodeDisplayEl = document.getElementById("yourCodeDisplay");
+  var yourCodePegsEl = document.getElementById("yourCodePegs");
+  var cpuCodeDisplayEl = document.getElementById("cpuCodeDisplay");
+  var cpuCodePegsEl = document.getElementById("cpuCodePegs");
+  var legendTextEl = document.getElementById("legendText");
+
+  var LEGEND_SETUP = "この4色があなたの出題としてCPUに挑戦されます　　キー: 1-6で色選択 / Enterで決定";
+  var LEGEND_BATTLE = '<span class="fb-dot black"></span> 色と位置が正解 <span class="fb-dot white"></span> 色だけ正解　　キー: 1-6で色選択 / Enterで確定';
+
+  document.getElementById("maxRounds").textContent = MAX_ROUNDS;
+
+  function randomCode() {
+    var c = [];
+    for (var i = 0; i < CODE_LEN; i++) c.push(Math.floor(Math.random() * COLORS.length));
+    return c;
+  }
+
+  function allCodes() {
+    var out = [];
+    var n = COLORS.length;
+    for (var a = 0; a < n; a++)
+      for (var b = 0; b < n; b++)
+        for (var c = 0; c < n; c++)
+          for (var d = 0; d < n; d++)
+            out.push([a, b, c, d]);
+    return out;
+  }
+
+  function feedback(secret, guess) {
+    var black = 0;
+    var secretLeft = [];
+    var guessLeft = [];
+    for (var i = 0; i < CODE_LEN; i++) {
+      if (secret[i] === guess[i]) {
+        black++;
+      } else {
+        secretLeft.push(secret[i]);
+        guessLeft.push(guess[i]);
+      }
+    }
+    var counts = {};
+    secretLeft.forEach(function (v) { counts[v] = (counts[v] || 0) + 1; });
+    var white = 0;
+    guessLeft.forEach(function (v) {
+      if (counts[v] > 0) { white++; counts[v]--; }
+    });
+    return { black: black, white: white };
+  }
+
+  function sameFeedback(a, b) { return a.black === b.black && a.white === b.white; }
+
+  function buildPeg(colorIdx, size) {
+    var el = document.createElement("div");
+    el.className = "peg" + (colorIdx === null ? "" : " filled");
+    if (colorIdx !== null) el.style.setProperty("--peg-color", "var(--peg-" + colorIdx + ")");
+    if (size) { el.style.width = size + "px"; el.style.height = size + "px"; }
+    return el;
+  }
+
+  function buildFeedbackGrid(fb) {
+    var grid = document.createElement("div");
+    grid.className = "fb-grid";
+    var dots = [];
+    for (var i = 0; i < fb.black; i++) dots.push("black");
+    for (var j = 0; j < fb.white; j++) dots.push("white");
+    while (dots.length < CODE_LEN) dots.push("");
+    dots.forEach(function (kind) {
+      var d = document.createElement("div");
+      d.className = "fb-dot" + (kind ? " " + kind : "");
+      grid.appendChild(d);
+    });
+    return grid;
+  }
+
+  function appendRow(container, guess, fb) {
+    var row = document.createElement("div");
+    row.className = "row";
+    var pegs = document.createElement("div");
+    pegs.className = "pegs";
+    guess.forEach(function (c) { pegs.appendChild(buildPeg(c)); });
+    row.appendChild(pegs);
+    row.appendChild(buildFeedbackGrid(fb));
+    container.appendChild(row);
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function emptyGuess() {
+    return new Array(CODE_LEN).fill(null);
+  }
+
+  function renderSlots() {
+    slotsEl.innerHTML = "";
+    for (var i = 0; i < CODE_LEN; i++) {
+      var val = state.currentGuess[i];
+      var s = document.createElement("div");
+      s.className = "slot" + (val !== null ? " filled" : "");
+      if (val !== null) {
+        s.style.setProperty("--peg-color", "var(--peg-" + val + ")");
+        (function (idx) {
+          s.addEventListener("click", function () { removeSlot(idx); });
+        })(i);
+        s.title = "クリックで削除";
+        s.tabIndex = 0;
+      }
+      slotsEl.appendChild(s);
+    }
+    var ready = state.currentGuess.every(function (v) { return v !== null; });
+    var locked = state.phase === "over" || state.cpuThinking;
+    submitBtn.disabled = !ready || locked;
+  }
+
+  function removeSlot(idx) {
+    state.currentGuess[idx] = null;
+    renderSlots();
+  }
+
+  function addColor(colorIdx) {
+    if (state.phase === "over" || state.cpuThinking) return;
+    var emptyIdx = state.currentGuess.indexOf(null);
+    if (emptyIdx === -1) return;
+    state.currentGuess[emptyIdx] = colorIdx;
+    renderSlots();
+  }
+
+  function buildPalette() {
+    paletteEl.innerHTML = "";
+    COLORS.forEach(function (c, idx) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "swatch";
+      b.style.setProperty("--peg-color", "var(--peg-" + idx + ")");
+      b.setAttribute("aria-label", c.name);
+      b.title = c.name + " (" + (idx + 1) + ")";
+      var k = document.createElement("span");
+      k.className = "k";
+      k.textContent = idx + 1;
+      b.appendChild(k);
+      b.addEventListener("click", function () { addColor(idx); });
+      paletteEl.appendChild(b);
+    });
+  }
+
+  function setStatus(msg) { statusMsgEl.textContent = msg; }
+
+  function setActiveBoard(who) {
+    playerBoardEl.classList.toggle("active", who === "player");
+    cpuBoardEl.classList.toggle("active", who === "cpu");
+  }
+
+  function showCodeDisplays() {
+    yourCodePegsEl.innerHTML = "";
+    state.codeA.forEach(function (c) { yourCodePegsEl.appendChild(buildPeg(c)); });
+    yourCodeDisplayEl.hidden = false;
+
+    cpuCodePegsEl.innerHTML = "";
+    for (var i = 0; i < CODE_LEN; i++) cpuCodePegsEl.appendChild(buildPeg(null));
+    cpuCodeDisplayEl.hidden = false;
+  }
+
+  function newGame() {
+    state = {
+      phase: "setup",
+      codeA: null,
+      codeB: randomCode(),
+      round: 1,
+      currentGuess: emptyGuess(),
+      cpuThinking: false,
+      cpuCandidates: allCodes(),
+      cpuFirstGuessDone: false,
+      playerTries: 0,
+      cpuTries: 0
+    };
+    playerRowsEl.innerHTML = "";
+    cpuRowsEl.innerHTML = "";
+    roundEl.textContent = state.round;
+    overlayEl.hidden = true;
+    yourCodeDisplayEl.hidden = true;
+    yourCodePegsEl.innerHTML = "";
+    cpuCodeDisplayEl.hidden = true;
+    cpuCodePegsEl.innerHTML = "";
+    submitBtn.textContent = "コード決定";
+    legendTextEl.innerHTML = LEGEND_SETUP;
+    setStatus("CPUに挑戦させる4色のコードを作ってください");
+    setActiveBoard(null);
+    renderSlots();
+  }
+
+  function endGame(winner) {
+    state.phase = "over";
+    setActiveBoard(null);
+    renderSlots();
+    var title, tries;
+    if (winner === "player") {
+      title = "あなたの勝ち! 🎉";
+      tries = "あなたは " + state.playerTries + " 手で正解";
+    } else if (winner === "cpu") {
+      title = "CPUの勝ち";
+      tries = "CPUは " + state.cpuTries + " 手で正解";
+    } else {
+      title = "引き分け";
+      tries = MAX_ROUNDS + " ラウンド以内に誰も当てられませんでした";
+    }
+    overlayTitleEl.textContent = title;
+    triesInfoEl.textContent = tries;
+    secretPegsEl.innerHTML = "";
+    state.codeB.forEach(function (c) { secretPegsEl.appendChild(buildPeg(c)); });
+    overlayEl.hidden = false;
+    setStatus(title);
+  }
+
+  function confirmCode() {
+    if (state.phase !== "setup") return;
+    if (state.currentGuess.some(function (v) { return v === null; })) return;
+    state.codeA = state.currentGuess.slice();
+    state.currentGuess = emptyGuess();
+    state.phase = "battle";
+    showCodeDisplays();
+    submitBtn.textContent = "SUBMIT";
+    legendTextEl.innerHTML = LEGEND_BATTLE;
+    setStatus("あなたの番です");
+    setActiveBoard("player");
+    renderSlots();
+  }
+
+  function playerSubmit() {
+    if (state.phase !== "battle" || state.cpuThinking) return;
+    if (state.currentGuess.some(function (v) { return v === null; })) return;
+    var guess = state.currentGuess.slice();
+    var fb = feedback(state.codeB, guess);
+    state.playerTries++;
+    appendRow(playerRowsEl, guess, fb);
+    state.currentGuess = emptyGuess();
+    renderSlots();
+
+    if (fb.black === CODE_LEN) {
+      endGame("player");
+      return;
+    }
+
+    state.cpuThinking = true;
+    setActiveBoard("cpu");
+    setStatus("CPUが考え中…");
+    renderSlots();
+    setTimeout(cpuTurn, CPU_THINK_MS);
+  }
+
+  function shuffle(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    }
+    return arr;
+  }
+
+  function randomAabcGuess() {
+    var colors = shuffle([0, 1, 2, 3, 4, 5]);
+    var pairColor = colors[0], colorB = colors[1], colorC = colors[2];
+    var positions = shuffle([0, 1, 2, 3]);
+    var guess = new Array(CODE_LEN);
+    guess[positions[0]] = pairColor;
+    guess[positions[1]] = pairColor;
+    guess[positions[2]] = colorB;
+    guess[positions[3]] = colorC;
+    return guess;
+  }
+
+  function cpuPickGuess() {
+    if (!state.cpuFirstGuessDone) {
+      state.cpuFirstGuessDone = true;
+      return randomAabcGuess();
+    }
+    var pool = state.cpuCandidates;
+    if (pool.length === 0) pool = allCodes();
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function cpuTurn() {
+    var guess = cpuPickGuess();
+    var fb = feedback(state.codeA, guess);
+    state.cpuTries++;
+    appendRow(cpuRowsEl, guess, fb);
+
+    state.cpuCandidates = state.cpuCandidates.filter(function (code) {
+      return sameFeedback(feedback(code, guess), fb);
+    });
+
+    if (fb.black === CODE_LEN) {
+      endGame("cpu");
+      return;
+    }
+
+    state.round++;
+    if (state.round > MAX_ROUNDS) {
+      endGame("draw");
+      return;
+    }
+
+    roundEl.textContent = state.round;
+    state.cpuThinking = false;
+    setActiveBoard("player");
+    setStatus("あなたの番です");
+    renderSlots();
+  }
+
+  function handleSubmitAction() {
+    if (state.phase === "setup") confirmCode();
+    else if (state.phase === "battle") playerSubmit();
+  }
+
+  clearBtn.addEventListener("click", function () {
+    if (state.phase === "over" || state.cpuThinking) return;
+    state.currentGuess = emptyGuess();
+    renderSlots();
+  });
+  submitBtn.addEventListener("click", handleSubmitAction);
+  newGameBtn.addEventListener("click", newGame);
+  playAgainBtn.addEventListener("click", newGame);
+
+  document.addEventListener("keydown", function (e) {
+    if (state.phase === "over" || state.cpuThinking) return;
+    if (e.key >= "1" && e.key <= String(COLORS.length)) {
+      addColor(parseInt(e.key, 10) - 1);
+    } else if (e.key === "Backspace") {
+      for (var i = CODE_LEN - 1; i >= 0; i--) {
+        if (state.currentGuess[i] !== null) {
+          state.currentGuess[i] = null;
+          break;
+        }
+      }
+      renderSlots();
+    } else if (e.key === "Enter") {
+      handleSubmitAction();
+    }
+  });
+
+  buildPalette();
+  newGame();
+})();
+</script>
+
+</body></html>
